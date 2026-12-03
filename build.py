@@ -18,7 +18,7 @@ distinct people and cross-list overlap) but never written out.
 Run:  python3 build.py            (downloads are cached in .cache/ by dataset update time)
 Exit code is non-zero, and nothing is written, if any source looks empty or malformed.
 """
-import csv, datetime, http.client, json, math, os, statistics, sys, time, urllib.error, urllib.parse, urllib.request
+import csv, datetime, http.client, json, math, os, re, statistics, sys, time, urllib.error, urllib.parse, urllib.request
 from collections import Counter, defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -106,7 +106,16 @@ def csv_rows(ds, updated_at):
         os.replace(path + ".part", path)
     with open(path, newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
-        return reader.fieldnames, list(reader)
+        return reader.fieldnames, [{k: _ungroup(v) for k, v in r.items()} for r in reader]
+
+
+_GROUPED = re.compile(r"^-?\d{1,3}(,\d{3})+(\.\d+)?$")
+
+
+def _ungroup(v):
+    """The v3 export writes number columns with thousands separators ("2,649.000");
+    the retired rows.csv did not. Strip them so downstream parsing sees plain numbers."""
+    return v.replace(",", "") if isinstance(v, str) and _GROUPED.match(v) else v
 
 
 # ------------------------------------------------------------------ helpers
