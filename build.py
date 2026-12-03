@@ -98,7 +98,9 @@ def csv_rows(ds, updated_at):
             if old.startswith(ds + "-"):
                 os.remove(os.path.join(CACHE, old))
         print(f"  downloading {ds} …", flush=True)
-        data = get(f"{DOMAIN}/api/views/{ds}/rows.csv?accessType=DOWNLOAD")
+        # Socrata retired /api/views/{ds}/rows.csv (410 "feature_deprecated", Dec 2026);
+        # the v3 export returns the same file: same headers, same date and number formatting.
+        data = get(f"{DOMAIN}/api/v3/views/{ds}/export.csv")
         with open(path + ".part", "wb") as f:
             f.write(data)
         os.replace(path + ".part", path)
